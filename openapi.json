@@ -3732,6 +3732,107 @@
                     }
                 }
             }
+        },
+        "/api/v2/accounts/{account_id}/phase/": {
+            "put": {
+                "operationId": "api_v2_accounts_phase_update",
+                "description": "Firm admins and staff with write access can assign a standard account to a phase in the same or a different challenge. The account and destination phase must both belong to your firm. The phase ID determines the challenge. Selecting the current phase leaves the account unchanged. This updates the account record only. It does not synchronize trading rules, reset balances, change status, or modify orders or entitlements. If you retry a successful request for the same account using the same user, Idempotency-Key and phase ID, you get the original result even if the account has since changed. This also applies when the original request selected the current phase.",
+                "summary": "Change an account's challenge phase",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Generate a new UUID for each intentional assignment. Reuse it only for retries.",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "account_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "ID of the trading account to update.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "Accounts"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AccountPhaseChange"
+                            },
+                            "examples": {
+                                "FullRequest": {
+                                    "value": {
+                                        "phase_id": 42
+                                    },
+                                    "summary": "Full request"
+                                }
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AccountPhaseChange"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AccountPhaseChange"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "tokenAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountPhaseChangeResponse"
+                                },
+                                "examples": {
+                                    "SavedAssignment": {
+                                        "value": {
+                                            "account_id": 1234,
+                                            "phase_id": 42,
+                                            "challenge_id": 7
+                                        },
+                                        "summary": "Saved assignment"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "Missing or invalid Idempotency-Key or phase ID, or the account is not a standard account."
+                    },
+                    "401": {
+                        "description": "Authentication is required."
+                    },
+                    "403": {
+                        "description": "Firm admin or staff write access is required."
+                    },
+                    "404": {
+                        "description": "The account or destination phase was not found in your firm."
+                    },
+                    "409": {
+                        "description": "This Idempotency-Key was already used for a different phase on this account."
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -7905,6 +8006,43 @@
                 },
                 "required": [
                     "detail"
+                ]
+            },
+            "AccountPhaseChange": {
+                "type": "object",
+                "description": "Accept the exact destination phase so no challenge step is inferred.",
+                "properties": {
+                    "phase_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "ID of the phase you want to assign to the account."
+                    }
+                },
+                "required": [
+                    "phase_id"
+                ]
+            },
+            "AccountPhaseChangeResponse": {
+                "type": "object",
+                "description": "Return the saved assignment without exposing account financial data.",
+                "properties": {
+                    "account_id": {
+                        "type": "integer",
+                        "description": "ID of the updated trading account."
+                    },
+                    "phase_id": {
+                        "type": "integer",
+                        "description": "ID of the assigned phase."
+                    },
+                    "challenge_id": {
+                        "type": "integer",
+                        "description": "ID of the challenge that owns the assigned phase."
+                    }
+                },
+                "required": [
+                    "account_id",
+                    "challenge_id",
+                    "phase_id"
                 ]
             }
         },
